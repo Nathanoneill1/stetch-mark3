@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canvas to Google Calendar Importer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Left Side: ICS Input -->
+        <div class="left-panel">
+            <div class="panel-header">
+                <h2>Canvas ICS Import</h2>
+            </div>
+            
+            <!-- ICS Upload Section -->
+            <div class="upload-section">
+                <div class="upload-card">
+                    <div class="upload-header">
+                        <div class="upload-icon">📥</div>
+                        <h3>Import Canvas Events</h3>
+                        <p>Connect your Canvas calendar to import events</p>
+                    </div>
+                    
+                    <div class="upload-form">
+                        <label for="ics-url">Canvas ICS Feed URL</label>
+                        <input type="url" id="ics-url" placeholder="https://your-canvas-instance.instructure.com/feeds/calendars/user_xxx.ics">
+                        <div class="input-help">
+                            <p>Enter your Canvas ICS feed URL to import calendar events</p>
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <button id="parse-ics" class="btn btn-primary">
+                                <span>📅</span>
+                                Parse ICS File
+                            </button>
+                            <div class="secondary-actions">
+                                <button id="test-ics" class="btn btn-secondary">
+                                    <span>🔍</span>
+                                    Test
+                                </button>
+                                <button id="debug-dates" class="btn btn-secondary">
+                                    <span>🐛</span>
+                                    Debug
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Parsed Events Section -->
+            <div class="events-section">
+                <div class="events-header">
+                    <h3>Parsed Events</h3>
+                    <div class="events-count" id="events-count" style="display: none;">
+                        <span class="count-badge">0</span>
+                        <span>events found</span>
+                    </div>
+                </div>
+                
+                <div id="parsed-events" class="events-list">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📅</div>
+                        <h4>No events parsed yet</h4>
+                        <p>Enter your Canvas ICS URL above and click "Parse ICS File" to import your calendar events</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Google Calendar -->
+        <div class="right-panel">
+            <div class="panel-header">
+                <h2>Google Calendar</h2>
+            </div>
+            <div class="auth-section">
+                <button id="auth-button" class="btn btn-primary">
+                    <span>🔐</span>
+                    Sign in with Google
+                </button>
+                <div id="user-info" class="user-info" style="display: none;">
+                    <p>Welcome! You are signed in to Google Calendar.</p>
+                </div>
+            </div>
+            <div class="calendar-section">
+                <div class="calendar-header">
+                    <h3>Calendar View</h3>
+                    <div class="view-selector-container">
+                        <div class="view-selector">
+                            <div class="view-selector-track">
+                                <div class="view-selector-slider"></div>
+                            </div>
+                            <button class="view-option active" data-view="three-days">
+                                <span>3 Days</span>
+                            </button>
+                            <button class="view-option" data-view="one-day">
+                                <span>1 Day</span>
+                            </button>
+                            <button class="view-option" data-view="week">
+                                <span>Week</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button id="add-event-btn" class="btn btn-primary">
+                        <span>➕</span> Add Event
+                    </button>
+                </div>
+                <div id="calendar-view" class="calendar-view">
+                    <div class="empty-state">Please sign in to view your calendar events</div>
+                </div>
+            </div>
+            
+            <!-- Sign Out Button at Bottom -->
+            <div class="sign-out-section">
+                <button id="sign-out" class="btn btn-secondary sign-out-btn" style="display: none;">
+                    <span>👋</span>
+                    Sign Out
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Modal -->
+    <div id="event-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Add New Event</h2>
+                <button id="close-modal" class="close-btn">&times;</button>
+            </div>
+            <form id="event-form">
+                <div class="form-group">
+                    <label for="event-title">Event Title *</label>
+                    <input type="text" id="event-title" name="title" required>
+                </div>
+                <div class="form-group">
+                    <label for="event-description">Description</label>
+                    <textarea id="event-description" name="description" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="event-location">Location</label>
+                    <input type="text" id="event-location" name="location">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-start-date">Start Date *</label>
+                        <input type="date" id="event-start-date" name="startDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-start-time">Start Time *</label>
+                        <input type="time" id="event-start-time" name="startTime" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-end-date">End Date *</label>
+                        <input type="date" id="event-end-date" name="endDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-end-time">End Time *</label>
+                        <input type="time" id="event-end-time" name="endTime" required>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="delete-event" class="btn btn-danger" style="display: none;">
+                        Delete Event
+                    </button>
+                    <div class="action-buttons">
+                        <button type="button" id="cancel-event" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" id="save-event" class="btn btn-primary">Save Event</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
